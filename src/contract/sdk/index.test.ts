@@ -1,13 +1,14 @@
 import { BrainAtom, BrainRepl } from 'rhachet';
 import { given, then, when } from 'test-fns';
 
-import { genBrainAtom } from '../../domain.operations/atoms/genBrainAtom';
-import { ANTHROPIC_BRAIN_ATOM_SLUGS } from '../../domain.operations/brains/BrainAtom.config';
+import { genBrainAtom } from '@src/domain.operations/atoms/genBrainAtom';
+import { ANTHROPIC_BRAIN_ATOM_SLUGS } from '@src/domain.operations/brains/BrainAtom.config';
 import {
   ANTHROPIC_BRAIN_REPL_SLUGS,
   CONFIG_BY_REPL_SLUG,
-} from '../../domain.operations/brains/BrainRepl.config';
-import { genBrainRepl } from '../../domain.operations/repls/genBrainRepl';
+} from '@src/domain.operations/brains/BrainRepl.config';
+import { genBrainRepl } from '@src/domain.operations/repls/genBrainRepl';
+
 import { getBrainAtomsByAnthropic, getBrainReplsByAnthropic } from './index';
 
 describe('rhachet-brains-anthropic.integration', () => {

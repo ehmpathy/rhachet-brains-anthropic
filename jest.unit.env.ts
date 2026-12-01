@@ -1,12 +1,19 @@
+import { ConstraintError } from 'helpful-errors';
+
 /**
- * sanity check that unit tests are only run the 'test' environment
- *
- * usecases
- * - prevent polluting prod state with test data
- * - prevent executing financially impacting mutations
+ * .what = sanity check that unit tests run only in the 'test' environment
+ * .why =
+ *   - prevent test data in prod state
+ *   - prevent mutations with financial impact
+ * .note = the same env names as the jest.integration.env.ts guard (CONFIG, I_KNOW_THE_RISKS),
+ *   so one bypass covers every suite
  */
 if (
-  (process.env.NODE_ENV !== 'test' || process.env.STAGE) &&
-  process.env.I_KNOW_WHAT_IM_DOING !== 'true'
+  (process.env.NODE_ENV !== 'test' ||
+    (process.env.CONFIG && process.env.CONFIG !== 'test')) &&
+  process.env.I_KNOW_THE_RISKS !== 'true'
 )
-  throw new Error(`unit-test is not targeting stage 'test'`);
+  throw new ConstraintError(
+    `unit-test config must be 'test' — set NODE_ENV=test and CONFIG=test (or I_KNOW_THE_RISKS=true to override)`,
+    { nodeEnv: process.env.NODE_ENV ?? null, config: process.env.CONFIG ?? null },
+  );

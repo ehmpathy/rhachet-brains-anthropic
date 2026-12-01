@@ -28,3 +28,14 @@ ignores:
   #   peer of rhachet-roles-bhrain alone it stays invisible, and every peer reviewer
   #   halts with BrainChoiceNotFoundError.
   - rhachet-brains-fireworksai
+  - rhachet*
+  - declastruct-aws
+  - declastruct-unix-network
+  - test-fns
+  - type-fns
+  - yaml
+ignorePatterns:
+  - .agent/.actors
+  - .claude
+  - .agent/repo=*
+  - "!.agent/repo=.this"

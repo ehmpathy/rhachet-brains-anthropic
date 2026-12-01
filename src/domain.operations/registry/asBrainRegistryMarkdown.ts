@@ -6,19 +6,19 @@ import {
   setPricePrecision,
 } from 'iso-price';
 
-import { asAtomSlugParts } from '../brains/asAtomSlugParts';
-import { asDeprecatedReason } from '../brains/asDeprecatedReason';
-import { asReplSlugFromAtomSlug } from '../brains/asReplSlugFromAtomSlug';
+import { asAtomSlugParts } from '@src/domain.operations/brains/asAtomSlugParts';
+import { asDeprecatedReason } from '@src/domain.operations/brains/asDeprecatedReason';
+import { asReplSlugFromAtomSlug } from '@src/domain.operations/brains/asReplSlugFromAtomSlug';
 import {
   ANTHROPIC_BRAIN_ATOM_SLUGS,
   type AnthropicBrainAtomSlug,
   type BrainConfig,
   CONFIG_BY_ATOM_SLUG,
-} from '../brains/BrainAtom.config';
+} from '@src/domain.operations/brains/BrainAtom.config';
 import {
   ANTHROPIC_BRAIN_REPL_SLUGS,
   CONFIG_BY_REPL_SLUG,
-} from '../brains/BrainRepl.config';
+} from '@src/domain.operations/brains/BrainRepl.config';
 
 /**
  * .what = markers that bound the generated section of the readme

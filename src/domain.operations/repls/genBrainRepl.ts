@@ -19,20 +19,25 @@ import type { GitFile } from 'rhachet-artifact-git';
 import type { Empty, PickOne } from 'type-fns';
 import type { z } from 'zod';
 
-import { importEsmSafe } from '../../infra/esm/importEsmSafe';
-import { asJsonSchema } from '../../infra/schema/asJsonSchema';
-import { asBrainDescription } from '../brains/asBrainDescription';
-import { asReplSlugFromAtomSlug } from '../brains/asReplSlugFromAtomSlug';
+import { asBrainDescription } from '@src/domain.operations/brains/asBrainDescription';
+import { asReplSlugFromAtomSlug } from '@src/domain.operations/brains/asReplSlugFromAtomSlug';
 import {
   ANTHROPIC_BRAIN_REPL_SLUGS,
   type AnthropicBrainReplSlug,
   CONFIG_BY_REPL_SLUG,
-} from '../brains/BrainRepl.config';
-import { HINT_CREDENTIAL_ABSENT } from '../brains/HINT_CREDENTIAL_ABSENT';
+} from '@src/domain.operations/brains/BrainRepl.config';
+import { HINT_CREDENTIAL_ABSENT } from '@src/domain.operations/brains/HINT_CREDENTIAL_ABSENT';
+import { importEsmSafe } from '@src/infra/esm/importEsmSafe';
+import { asJsonSchema } from '@src/infra/schema/asJsonSchema';
+
 import { asQueryOptions } from './asQueryOptions';
 import { extractResultFromQuery } from './extractResultFromQuery';
 
-type ClaudeAgentSdk = typeof import('@anthropic-ai/claude-agent-sdk');
+// .why = resolution-mode import: the sdk is esm-only and this package is commonjs
+//   under module=node16; a type-only reference emits no require()
+type ClaudeAgentSdk = typeof import('@anthropic-ai/claude-agent-sdk', { with: {
+  'resolution-mode': 'import',
+}});
 
 /**
  * .what = the esm-only sdk package specifier for the native import path

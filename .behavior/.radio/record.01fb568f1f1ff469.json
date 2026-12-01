@@ -1,0 +1,19 @@
+{
+  "key": "01fb568f1f1ff469",
+  "kind": "create",
+  "repo": {
+    "owner": "ehmpathy",
+    "name": "declapract-typescript-ehmpathy"
+  },
+  "exid": null,
+  "title": "test:lint:cycles must judge only cycles that pass through the repo's src (+ esm transform, private flag)",
+  "description": "# 🌙 dream: declapract-typescript-ehmpathy must grade only what a repo can change\n\n- kind: reseed\n- owner: ehmpathy/declapract-typescript-ehmpathy\n- caught 2026-11-21\n\n## .the cue that fired\n\nthe 0.50.0 upgrade of rhachet-brains-anthropic hit three practice defects. the lead one fails\nthe repo's lint gate on code the repo cannot change.\n\n## .the gap, precisely\n\n1. **`test:lint:cycles` grades cycles the repo cannot change.** the practice ships\n   `dpdm --transform --exclude \"$EXCL\" 'src/**/!(*.test).ts'` with `.dpdmrc.yaml` `exclude: []`.\n   dpdm walks into node_modules and reports every cycle it finds there. in\n   rhachet-brains-anthropic all 8 reported cycles sit wholly inside deps, none in src:\n   `@anthropic-ai/sdk@0.122.0` (vendor), `helpful-errors@1.5.3` and `domain-objects@0.31.9`\n   (via `iso-price@1.2.0`), and `rhachet@1.53.0`. `rule.forbid.dpdm-exclude-change` forbids the\n   only local lever (an exclude), so the repo can neither fix nor silence it. the gate is red on\n   any repo whose dep tree holds a cycle.\n2. **`jest.integration.config.ts` loses a repo's esm transform.** the practice overwrites\n   `transformIgnorePatterns` with an empty example and drops `mjs` from `moduleFileExtensions`\n   and `transform`. a repo with an esm-only dep (here `@anthropic-ai/claude-agent-sdk`) loses its\n   whitelist, and every jest test that loads that dep fails with\n   `Cannot use import statement outside a module`.\n3. **`package.json` gains `\"private\": true` on a published package.** the repo publishes via\n   `.publish-npm.yml` (`npm publish --access public --provenance`). npm refuses a private\n   package, so the next tag release fails.\n\n## .the shape of the fix\n\n1. the check judges only cycles that pass through the repo's own src. keep the walk into\n   node_modules, so a cycle that leaves src and returns still counts. emit\n   `dpdm --output <json>`, then fail only on a cycle with at least one node under `src/` (or under\n   the repo's own self-link, e.g. `node_modules/<own-name>` → `link:.`). report dep-internal cycles\n   as an advisory line at most, never as an exit code. the `exclude: []` policy stays intact.\n2. merge, never replace, a repo's `transformIgnorePatterns` and `mjs` transform entries.\n3. key `private: true` on the use case: never for a repo whose `cicd-package` practice publishes.\n\n## .why it is not done in this round\n\nthe fix lives in another repo; this route repairs only rhachet-brains-anthropic.",
+  "status": null,
+  "via": "gh.issues",
+  "auth": "as-human",
+  "idem": "findsert",
+  "heldSeq": 1,
+  "recordStatus": "DELIVERED",
+  "reason": null,
+  "deliveredExid": "875"
+}

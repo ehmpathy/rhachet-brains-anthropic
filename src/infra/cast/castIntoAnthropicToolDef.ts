@@ -1,7 +1,7 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import type { BrainPlugToolDefinition } from 'rhachet/brains';
 
-import { asJsonSchema } from '../schema/asJsonSchema';
+import { asJsonSchema } from '@src/infra/schema/asJsonSchema';
 
 /**
  * .what = cast rhachet tool definition to anthropic format

@@ -1,12 +1,14 @@
 import { BadRequestError } from 'helpful-errors';
 import { given, then, useThen, when } from 'test-fns';
 
+import { isBrainLive } from '@src/.test/infra/isBrainLive';
+import { ANTHROPIC_BRAIN_ATOM_SLUGS } from '@src/domain.operations/brains/BrainAtom.config';
+import { ANTHROPIC_BRAIN_REPL_SLUGS } from '@src/domain.operations/brains/BrainRepl.config';
+
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { ANTHROPIC_BRAIN_ATOM_SLUGS } from '../../domain.operations/brains/BrainAtom.config';
-import { ANTHROPIC_BRAIN_REPL_SLUGS } from '../../domain.operations/brains/BrainRepl.config';
 import { getBrainAtomsByAnthropic, getBrainReplsByAnthropic } from './index';
 
 /**
@@ -303,141 +305,149 @@ describe('commonjsLoadability.acceptance', () => {
     });
   });
 
-  given('[case3] the built package runs a repl ask under real commonjs', () => {
-    when('[t0] ask is called in a child commonjs process', () => {
-      /**
-       * ⚠️ ONE child call feeds BOTH assertions below, via `useThen`. this journey
-       *   drives a live model, so a second call would double the spend for a claim the
-       *   first call already carries (`rule.forbid.redundant-expensive-operations`) —
-       *   and the shape snapshot rides along at zero marginal cost.
-       */
-      const asked = useThen(
-        'the esm sdk loads via the native import and the query returns',
-        () => {
-          // fail-fast: this dynamic proof drives a real ask against the live sdk,
-          // so it needs an anthropic credential (acceptance uses real creds)
-          if (!process.env.ANTHROPIC_API_KEY)
-            throw new BadRequestError(
-              'ANTHROPIC_API_KEY required to prove the native lazy import loads the sdk at runtime',
-              { hint: 'run: rhx keyrack unlock --owner ehmpath --env test' },
-            );
+  // .why = `[case3]` and `[case4]` drive a live model, so they run only under BRAIN_LIVE=true
+  //   (bulletin live-brain-tests-three-tiers). the static load proofs above run always.
+  given.runIf(isBrainLive())(
+    '[case3] the built package runs a repl ask under real commonjs',
+    () => {
+      when('[t0] ask is called in a child commonjs process', () => {
+        /**
+         * ⚠️ ONE child call feeds BOTH assertions below, via `useThen`. this journey
+         *   drives a live model, so a second call would double the spend for a claim the
+         *   first call already carries (`rule.forbid.redundant-expensive-operations`) —
+         *   and the shape snapshot rides along at zero marginal cost.
+         */
+        const asked = useThen(
+          'the esm sdk loads via the native import and the query returns',
+          () => {
+            // fail-fast: this dynamic proof drives a real ask against the live sdk,
+            // so it needs an anthropic credential (acceptance uses real creds)
+            if (!process.env.ANTHROPIC_API_KEY)
+              throw new BadRequestError(
+                'ANTHROPIC_API_KEY required to prove the native lazy import loads the sdk at runtime',
+                { hint: 'run: rhx keyrack unlock --owner ehmpath --env test' },
+              );
 
-          // in a real commonjs child (JEST_WORKER_ID unset) ask() drives the
-          // NATIVE importEsm path — the exact prod load path. had the emit
-          // downleveled import() to a require() shim, this throws ERR_REQUIRE_ESM
-          // at the load, so a returned result proves the lazy native import
-          // loads the esm sdk at point of use under a real commonjs consumer.
-          const snippet = [
-            `const { genBrainRepl } = require(${JSON.stringify(distEntry)});`,
-            `const { z } = require('zod');`,
-            `(async () => {`,
-            `  const repl = genBrainRepl({ slug: 'claude/code/haiku' });`,
-            `  const result = await repl.ask({`,
-            `    role: {},`,
-            `    prompt: 'respond with exactly: hello from commonjs',`,
-            `    schema: { output: z.object({ content: z.string() }) },`,
-            `  });`,
-            // .why the WHOLE result crosses = the parent shapes it. the child cannot
-            //   import the shape transformer, so a shape computed here would be a
-            //   second copy of it — and a copy is what drifts.
-            `  console.log(JSON.stringify({ ok: result.output.content.length > 0, result }));`,
-            `})().catch((error) => { console.error(error); process.exit(1); });`,
-          ].join('\n');
-          const out = runInCommonjsNode({ snippet });
-          const lines = out.trim().split('\n');
-          const parsed = JSON.parse(lines[lines.length - 1] ?? '');
-          return {
-            ok: parsed.ok as boolean,
-            shape: asShapeOfValue(parsed.result),
-          };
-        },
-      );
+            // in a real commonjs child (JEST_WORKER_ID unset) ask() drives the
+            // NATIVE importEsm path — the exact prod load path. had the emit
+            // downleveled import() to a require() shim, this throws ERR_REQUIRE_ESM
+            // at the load, so a returned result proves the lazy native import
+            // loads the esm sdk at point of use under a real commonjs consumer.
+            const snippet = [
+              `const { genBrainRepl } = require(${JSON.stringify(distEntry)});`,
+              `const { z } = require('zod');`,
+              `(async () => {`,
+              `  const repl = genBrainRepl({ slug: 'claude/code/haiku' });`,
+              `  const result = await repl.ask({`,
+              `    role: {},`,
+              `    prompt: 'respond with exactly: hello from commonjs',`,
+              `    schema: { output: z.object({ content: z.string() }) },`,
+              `  });`,
+              // .why the WHOLE result crosses = the parent shapes it. the child cannot
+              //   import the shape transformer, so a shape computed here would be a
+              //   second copy of it — and a copy is what drifts.
+              `  console.log(JSON.stringify({ ok: result.output.content.length > 0, result }));`,
+              `})().catch((error) => { console.error(error); process.exit(1); });`,
+            ].join('\n');
+            const out = runInCommonjsNode({ snippet });
+            const lines = out.trim().split('\n');
+            const parsed = JSON.parse(lines[lines.length - 1] ?? '');
+            return {
+              ok: parsed.ok as boolean,
+              shape: asShapeOfValue(parsed.result),
+            };
+          },
+        );
 
-      then('the query returns output the caller can read', () => {
-        expect(asked.ok).toBe(true);
+        then('the query returns output the caller can read', () => {
+          expect(asked.ok).toBe(true);
+        });
+
+        /**
+         * .what = the receipt SHAPE the BUILT package hands a commonjs consumer
+         *
+         * .why = the assertion above reads one field. a build that renamed
+         *   `metrics.cost.cash`, dropped `episode`, or retyped a token count to a string
+         *   would leave it green — and this file exists BECAUSE a build transform once
+         *   changed emitted semantics with no error. the shape is where such a change
+         *   surfaces as a pr diff.
+         *
+         * .note = values are redacted to their types; see `asShapeOfValue` for why a
+         *   value snapshot could not be stable here.
+         */
+        then('the receipt shape matches the contract snapshot', () => {
+          expect(asked.shape).toMatchSnapshot();
+        });
       });
+    },
+  );
 
-      /**
-       * .what = the receipt SHAPE the BUILT package hands a commonjs consumer
-       *
-       * .why = the assertion above reads one field. a build that renamed
-       *   `metrics.cost.cash`, dropped `episode`, or retyped a token count to a string
-       *   would leave it green — and this file exists BECAUSE a build transform once
-       *   changed emitted semantics with no error. the shape is where such a change
-       *   surfaces as a pr diff.
-       *
-       * .note = values are redacted to their types; see `asShapeOfValue` for why a
-       *   value snapshot could not be stable here.
-       */
-      then('the receipt shape matches the contract snapshot', () => {
-        expect(asked.shape).toMatchSnapshot();
+  given.runIf(isBrainLive())(
+    '[case4] the built package runs a repl act under real commonjs',
+    () => {
+      when('[t0] act is called in a child commonjs process', () => {
+        // ⚠️ one child call, two assertions — the same `useThen` reason as [case3]. act
+        //   drives a full agentic loop, so it is the more expensive of the two journeys.
+        const acted = useThen(
+          'the esm sdk loads via the native import and act returns',
+          () => {
+            // fail-fast: act drives a real agentic loop against the live sdk
+            if (!process.env.ANTHROPIC_API_KEY)
+              throw new BadRequestError(
+                'ANTHROPIC_API_KEY required to prove the native lazy import loads the sdk for act too',
+                { hint: 'run: rhx keyrack unlock --owner ehmpath --env test' },
+              );
+
+            // act shares the identical getOneClaudeAgentSdk() call as ask, but
+            // ask is only proven above; drive act through the SAME native
+            // importEsm path in a real commonjs child to prove acceptance #6
+            // ("brains still ask/act correctly") for act, not just ask.
+            const snippet = [
+              `const { genBrainRepl } = require(${JSON.stringify(distEntry)});`,
+              `const { z } = require('zod');`,
+              `(async () => {`,
+              `  const repl = genBrainRepl({ slug: 'claude/code/haiku' });`,
+              `  const result = await repl.act({`,
+              `    role: {},`,
+              `    prompt: 'respond with exactly: hello from commonjs act',`,
+              `    schema: { output: z.object({ content: z.string() }) },`,
+              `  });`,
+              `  console.log(JSON.stringify({ ok: result.output.content.length > 0, result }));`,
+              `})().catch((error) => { console.error(error); process.exit(1); });`,
+            ].join('\n');
+            const out = runInCommonjsNode({ snippet });
+            const lines = out.trim().split('\n');
+            const parsed = JSON.parse(lines[lines.length - 1] ?? '');
+            return {
+              ok: parsed.ok as boolean,
+              shape: asShapeOfValue(parsed.result),
+            };
+          },
+        );
+
+        then('act returns output the caller can read', () => {
+          expect(acted.ok).toBe(true);
+        });
+
+        /**
+         * .what = the act receipt SHAPE, snapped SEPARATELY from ask's
+         *
+         * ⚠️ the two snapshots came out BYTE-IDENTICAL, and that is the point — not a
+         *   redundancy. `act` runs a tool loop and `ask` does not, so a reader would
+         *   expect the act receipt to carry a trail of what it did. it does not:
+         *   `genBrainRepl` returns a hardcoded `calls: null` on both paths, which the
+         *   snapshot renders as `"calls": "null"`. so a repl NEVER hands its tool trail
+         *   to a caller, and the identity of these two blocks is the proof.
+         *
+         * .why still snapped separately = the identity is a present fact, not a
+         *   guarantee. the day `act` gains a field `ask` lacks, two snapshots show it as
+         *   a one-sided diff; one shared snapshot would have had to be resnapped, and the
+         *   asymmetry would read as ordinary churn.
+         */
+        then('the act receipt shape matches the contract snapshot', () => {
+          expect(acted.shape).toMatchSnapshot();
+        });
       });
-    });
-  });
-
-  given('[case4] the built package runs a repl act under real commonjs', () => {
-    when('[t0] act is called in a child commonjs process', () => {
-      // ⚠️ one child call, two assertions — the same `useThen` reason as [case3]. act
-      //   drives a full agentic loop, so it is the more expensive of the two journeys.
-      const acted = useThen(
-        'the esm sdk loads via the native import and act returns',
-        () => {
-          // fail-fast: act drives a real agentic loop against the live sdk
-          if (!process.env.ANTHROPIC_API_KEY)
-            throw new BadRequestError(
-              'ANTHROPIC_API_KEY required to prove the native lazy import loads the sdk for act too',
-              { hint: 'run: rhx keyrack unlock --owner ehmpath --env test' },
-            );
-
-          // act shares the identical getOneClaudeAgentSdk() call as ask, but
-          // ask is only proven above; drive act through the SAME native
-          // importEsm path in a real commonjs child to prove acceptance #6
-          // ("brains still ask/act correctly") for act, not just ask.
-          const snippet = [
-            `const { genBrainRepl } = require(${JSON.stringify(distEntry)});`,
-            `const { z } = require('zod');`,
-            `(async () => {`,
-            `  const repl = genBrainRepl({ slug: 'claude/code/haiku' });`,
-            `  const result = await repl.act({`,
-            `    role: {},`,
-            `    prompt: 'respond with exactly: hello from commonjs act',`,
-            `    schema: { output: z.object({ content: z.string() }) },`,
-            `  });`,
-            `  console.log(JSON.stringify({ ok: result.output.content.length > 0, result }));`,
-            `})().catch((error) => { console.error(error); process.exit(1); });`,
-          ].join('\n');
-          const out = runInCommonjsNode({ snippet });
-          const lines = out.trim().split('\n');
-          const parsed = JSON.parse(lines[lines.length - 1] ?? '');
-          return {
-            ok: parsed.ok as boolean,
-            shape: asShapeOfValue(parsed.result),
-          };
-        },
-      );
-
-      then('act returns output the caller can read', () => {
-        expect(acted.ok).toBe(true);
-      });
-
-      /**
-       * .what = the act receipt SHAPE, snapped SEPARATELY from ask's
-       *
-       * ⚠️ the two snapshots came out BYTE-IDENTICAL, and that is the point — not a
-       *   redundancy. `act` runs a tool loop and `ask` does not, so a reader would
-       *   expect the act receipt to carry a trail of what it did. it does not:
-       *   `genBrainRepl` returns a hardcoded `calls: null` on both paths, which the
-       *   snapshot renders as `"calls": "null"`. so a repl NEVER hands its tool trail
-       *   to a caller, and the identity of these two blocks is the proof.
-       *
-       * .why still snapped separately = the identity is a present fact, not a
-       *   guarantee. the day `act` gains a field `ask` lacks, two snapshots show it as
-       *   a one-sided diff; one shared snapshot would have had to be resnapped, and the
-       *   asymmetry would read as ordinary churn.
-       */
-      then('the act receipt shape matches the contract snapshot', () => {
-        expect(acted.shape).toMatchSnapshot();
-      });
-    });
-  });
+    },
+  );
 });
