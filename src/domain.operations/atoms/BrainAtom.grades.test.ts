@@ -3,7 +3,7 @@ import { given, then, when } from 'test-fns';
 import {
   ANTHROPIC_BRAIN_ATOM_SLUGS,
   CONFIG_BY_ATOM_SLUG,
-} from '../brains/BrainAtom.config';
+} from '@src/domain.operations/brains/BrainAtom.config';
 
 /**
  * .what = clamps that every rung reports its benchmark under a key rhachet can READ

@@ -17,19 +17,20 @@ import type { GitFile } from 'rhachet-artifact-git';
 import type { Empty } from 'type-fns';
 import type { z } from 'zod';
 
-import { castFromAnthropicToolUse } from '../../infra/cast/castFromAnthropicToolUse';
-import { castIntoAnthropicToolDef } from '../../infra/cast/castIntoAnthropicToolDef';
-import { castIntoAnthropicToolResult } from '../../infra/cast/castIntoAnthropicToolResult';
-import { asAtomSlugParts } from '../brains/asAtomSlugParts';
-import { asBrainDescription } from '../brains/asBrainDescription';
+import { asAtomSlugParts } from '@src/domain.operations/brains/asAtomSlugParts';
+import { asBrainDescription } from '@src/domain.operations/brains/asBrainDescription';
 import {
   ANTHROPIC_BRAIN_ATOM_SLUGS,
   type AnthropicBrainAtomSlug,
   type AnthropicBrainModel,
   type BrainConfig,
   CONFIG_BY_ATOM_SLUG,
-} from '../brains/BrainAtom.config';
-import { HINT_CREDENTIAL_ABSENT } from '../brains/HINT_CREDENTIAL_ABSENT';
+} from '@src/domain.operations/brains/BrainAtom.config';
+import { HINT_CREDENTIAL_ABSENT } from '@src/domain.operations/brains/HINT_CREDENTIAL_ABSENT';
+import { castFromAnthropicToolUse } from '@src/infra/cast/castFromAnthropicToolUse';
+import { castIntoAnthropicToolDef } from '@src/infra/cast/castIntoAnthropicToolDef';
+import { castIntoAnthropicToolResult } from '@src/infra/cast/castIntoAnthropicToolResult';
+
 import { asMessagesFromEpisode } from './asMessagesFromEpisode';
 import { asUnstreamedTimeoutMs } from './asUnstreamedTimeoutMs';
 

@@ -1,4 +1,3 @@
-import type { Query } from '@anthropic-ai/claude-agent-sdk';
 import {
   BadRequestError,
   getError,
@@ -7,6 +6,11 @@ import {
 import { given, then, useThen, when } from 'test-fns';
 
 import { extractResultFromQuery } from './extractResultFromQuery';
+
+// .why = resolution-mode import: the sdk is esm-only and this test is commonjs
+type Query = import('@anthropic-ai/claude-agent-sdk', { with: {
+  'resolution-mode': 'import',
+}}).Query;
 
 /**
  * .what = clamps the two SDK-failure paths of the query reader

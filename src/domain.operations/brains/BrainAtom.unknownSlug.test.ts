@@ -1,8 +1,8 @@
 import { getError } from 'helpful-errors';
 import { given, then, useThen, when } from 'test-fns';
 
-import { genBrainAtom } from '../atoms/genBrainAtom';
-import { genBrainRepl } from '../repls/genBrainRepl';
+import { genBrainAtom } from '@src/domain.operations/atoms/genBrainAtom';
+import { genBrainRepl } from '@src/domain.operations/repls/genBrainRepl';
 
 /**
  * .what = clamps the unknown-slug fail-fast on BOTH factories

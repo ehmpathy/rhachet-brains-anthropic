@@ -1,6 +1,8 @@
 import { BadRequestError } from 'helpful-errors';
 import { given, then, useThen, when } from 'test-fns';
 
+import { isBrainLive } from '@src/.test/infra/isBrainLive';
+
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -201,174 +203,180 @@ const asMaskedStdout = (input: { stdout: string; dirOut: string }): string =>
     .replace(/(^\s*├─ <n> nitpicks$\n)\s*└─ .*$\n?/gm, '$1');
 
 describe('reviewRoundTrip.acceptance', () => {
-  given('[case1] a rules file and a target file on disk', () => {
-    when('[t0] rhx review is invoked with a slug this behavior added', () => {
-      // .note = the shared result is an OBJECT, not the bare string. `useThen` types its
-      //   return as a `Record`, because it hands back a proxy — and a proxy cannot stand
-      //   in for a primitive. so the stdout rides inside `{ stdout }` and each assertion
-      //   reads the property off the proxy.
-      const result = useThen('the cli exits without a throw', () => {
-        // fail-fast: the round trip drives a live model, so it needs a credential.
-        // .note = under `rhx git.repo.test --what acceptance` this is already injected;
-        //   the guard names the fix for a bare `npx jest` invocation.
-        if (!process.env.ANTHROPIC_API_KEY)
-          throw new BadRequestError(
-            'ANTHROPIC_API_KEY required to prove the review round trip completes',
-            {
-              slug: SLUG_UNDER_TEST,
-              hint: 'run via `rhx git.repo.test --what acceptance --against local --env test --mode apply`, which unlocks and injects the key. ⚠️ `--against` and `--env` are REQUIRED — without them the runner exits before any test runs. to run bare, first: rhx keyrack unlock --owner ehmpath --env test',
-            },
-          );
-
-        // .note = output goes to a temp dir, never into the repo, so a run leaves no
-        //   artifact behind to be committed or to redden a later clean-tree check
-        const dirOut = mkdtempSync(join(tmpdir(), 'review-roundtrip-'));
-
-        try {
-          const stdout = execFileSync(
-            'npx',
-            [
-              'rhx',
-              'review',
-              '--brain',
-              SLUG_UNDER_TEST,
-              '--rules',
-              'src/.test/assets/example.rules/*.md',
-              '--paths',
-              'src/.test/assets/example.targets/*.ts',
-              '--output',
-              join(dirOut, 'review.md'),
-              '--mode',
-              'hard',
-            ],
-            {
-              cwd: repoRoot,
-              // the child inherits this process's env — which is HOW the credential
-              // reaches it, and is the whole mechanism this clamp proves
-              env: process.env,
-            },
-          ).toString();
-          // .note = `dirOut` rides back out so the mask can swap it for a stable token.
-          //   it is a fresh `mkdtemp` path per run, so it is the loudest source of drift
-          //   in the whole capture.
-          return { stdout, dirOut };
-        } catch (error) {
-          // .why = a bare `execFileSync` failure surfaces as a multi-hundred-line stack
-          //   dump from the child, and the ONE line that names the cause is buried in it.
-          //   this re-throws with the cause and the fix at the top
-          //   (`rule.require.errors-name-the-fix`).
-          //
-          // ⚠️ it re-throws rather than skips. a drained account is an ABSENT RESOURCE,
-          //   and `rule.require.failfast` (code.test) is explicit that absent resource =
-          //   fail loud, never a silent skip. so this clamp goes red while the account is
-          //   empty, ON PURPOSE — a green here would claim the round trip works when it
-          //   was never exercised.
-          const output = [
-            error instanceof Error ? error.message : String(error),
-            (error as { stdout?: Buffer })?.stdout?.toString() ?? '',
-            (error as { stderr?: Buffer })?.stderr?.toString() ?? '',
-          ].join('\n');
-
-          // the account-drained case is the one a human clears, so it is named apart from
-          // a genuine regression — the two need different actions and must not read alike
-          if (output.includes('credit balance is too low'))
+  // .why = this journey drives a live model, so it runs only under BRAIN_LIVE=true
+  //   (bulletin live-brain-tests-three-tiers). `[case2]` reaches no model and runs always.
+  given.runIf(isBrainLive())(
+    '[case1] a rules file and a target file on disk',
+    () => {
+      when('[t0] rhx review is invoked with a slug this behavior added', () => {
+        // .note = the shared result is an OBJECT, not the bare string. `useThen` types its
+        //   return as a `Record`, because it hands back a proxy — and a proxy cannot stand
+        //   in for a primitive. so the stdout rides inside `{ stdout }` and each assertion
+        //   reads the property off the proxy.
+        const result = useThen('the cli exits without a throw', () => {
+          // fail-fast: the round trip drives a live model, so it needs a credential.
+          // .note = under `rhx git.repo.test --what acceptance` this is already injected;
+          //   the guard names the fix for a bare `npx jest` invocation.
+          if (!process.env.ANTHROPIC_API_KEY)
             throw new BadRequestError(
-              'the review round trip reached the anthropic api, but the account has no credit',
+              'ANTHROPIC_API_KEY required to prove the review round trip completes',
               {
                 slug: SLUG_UNDER_TEST,
-                // .note = what the failure still PROVES, so a reader does not mistake a
-                //   billing wall for a broken registry
-                verified:
-                  'the slug resolved from this branch, the brain was constructed, the credential was injected, and the request reached the api — a 400 credit error is a BILLING gate, not an auth or an unknown-slug failure',
-                unverified: 'that the model answers and a verdict is rendered',
-                hint: 'a human must top up the anthropic account at https://console.anthropic.com/settings/billing — this is a spend gate, not a defect in the tree. then re-run: rhx git.repo.test --what acceptance --against local --env test --mode apply',
+                hint: 'run via `rhx git.repo.test --what acceptance --against local --env test --mode apply`, which unlocks and injects the key. ⚠️ `--against` and `--env` are REQUIRED — without them the runner exits before any test runs. to run bare, first: rhx keyrack unlock --owner ehmpath --env test',
               },
             );
 
-          throw new BadRequestError(
-            'the review round trip failed before a verdict was emitted',
-            {
-              slug: SLUG_UNDER_TEST,
-              outputHead: output.slice(0, 1500),
-              hint: 'read `outputHead` for the child cli failure. if it names an unknown brain, discovery regressed — check the `link:.` self-dep in package.json.',
-            },
-          );
-        }
-      });
+          // .note = output goes to a temp dir, never into the repo, so a run leaves no
+          //   artifact behind to be committed or to redden a later clean-tree check
+          const dirOut = mkdtempSync(join(tmpdir(), 'review-roundtrip-'));
 
-      then('the verdict carries a numeric blocker count', () => {
-        // `contract.reviewer-output`: a numeric count for BOTH dimensions, or the guard
-        // must treat the review as a malfunction. a word-form ("no blockers") fails this
-        // on purpose — only a number satisfies the contract.
-        expect(result.stdout).toMatch(/(\d+\s+blockers?|blockers?:\s*\d+)/);
-      });
+          try {
+            const stdout = execFileSync(
+              'npx',
+              [
+                'rhx',
+                'review',
+                '--brain',
+                SLUG_UNDER_TEST,
+                '--rules',
+                'src/.test/assets/example.rules/*.md',
+                '--paths',
+                'src/.test/assets/example.targets/*.ts',
+                '--output',
+                join(dirOut, 'review.md'),
+                '--mode',
+                'hard',
+              ],
+              {
+                cwd: repoRoot,
+                // the child inherits this process's env — which is HOW the credential
+                // reaches it, and is the whole mechanism this clamp proves
+                env: process.env,
+              },
+            ).toString();
+            // .note = `dirOut` rides back out so the mask can swap it for a stable token.
+            //   it is a fresh `mkdtemp` path per run, so it is the loudest source of drift
+            //   in the whole capture.
+            return { stdout, dirOut };
+          } catch (error) {
+            // .why = a bare `execFileSync` failure surfaces as a multi-hundred-line stack
+            //   dump from the child, and the ONE line that names the cause is buried in it.
+            //   this re-throws with the cause and the fix at the top
+            //   (`rule.require.errors-name-the-fix`).
+            //
+            // ⚠️ it re-throws rather than skips. a drained account is an ABSENT RESOURCE,
+            //   and `rule.require.failfast` (code.test) is explicit that absent resource =
+            //   fail loud, never a silent skip. so this clamp goes red while the account is
+            //   empty, ON PURPOSE — a green here would claim the round trip works when it
+            //   was never exercised.
+            const output = [
+              error instanceof Error ? error.message : String(error),
+              (error as { stdout?: Buffer })?.stdout?.toString() ?? '',
+              (error as { stderr?: Buffer })?.stderr?.toString() ?? '',
+            ].join('\n');
 
-      then('the verdict carries a numeric nitpick count', () => {
-        expect(result.stdout).toMatch(/(\d+\s+nitpicks?|nitpicks?:\s*\d+)/);
-      });
+            // the account-drained case is the one a human clears, so it is named apart from
+            // a genuine regression — the two need different actions and must not read alike
+            if (output.includes('credit balance is too low'))
+              throw new BadRequestError(
+                'the review round trip reached the anthropic api, but the account has no credit',
+                {
+                  slug: SLUG_UNDER_TEST,
+                  // .note = what the failure still PROVES, so a reader does not mistake a
+                  //   billing wall for a broken registry
+                  verified:
+                    'the slug resolved from this branch, the brain was constructed, the credential was injected, and the request reached the api — a 400 credit error is a BILLING gate, not an auth or an unknown-slug failure',
+                  unverified:
+                    'that the model answers and a verdict is rendered',
+                  hint: 'a human must top up the anthropic account at https://console.anthropic.com/settings/billing — this is a spend gate, not a defect in the tree. then re-run: rhx git.repo.test --what acceptance --against local --env test --mode apply',
+                },
+              );
 
-      then(
-        'the slug resolved to this branch, not to the published package',
-        () => {
-          // `claude/sonnet/v5` does not exist in the published 0.4.3, so a run that
-          // resolved it AT ALL proves the `link:.` self-dep put THIS branch's registry in
-          // front of the CLI.
-          //
-          // ⚠️ a first draft asserted that via `expect(result.stdout).not.toContain(
-          //   'brain not found')` and called it "the sharpest assertion here". it was
-          //   DEAD TWICE OVER, and both reasons were settled by a real run of
-          //   `npx rhx review --brain anthropic/claude/bogus/v9` rather than by a read:
-          //
-          //   1. an unknown brain exits **1**, so `execFileSync` THROWS. control never
-          //      reaches this block on the failure path — the catch above owns it.
-          //   2. `execFileSync(...).toString()` returns **stdout only**, and rhachet
-          //      prints `BrainChoiceNotFoundError: brain not found: …` to **stderr**. so
-          //      the string could not appear in `result.stdout` even if it did run.
-          //
-          //   a negative assertion over a stream that cannot carry the string, on a path
-          //   that cannot execute, reports success exactly like a real check.
-          //
-          // .what holds instead = the resolution proof is STRUCTURAL, and it is stronger
-          //   than the string match was: `useThen` above yields a `result` only when the
-          //   child exited 0, and an unresolved slug cannot exit 0. so every assertion in
-          //   this `when` block sits downstream of a slug that already resolved. the
-          //   catch block carries the diagnostic for when it does not.
-          //
-          // .what this asserts = that the run rendered a VERDICT rather than a crash
-          //   dump. the counts above prove the numbers exist; `summary` proves they were
-          //   emitted as the reviewer output contract's tree, which is what the guard
-          //   parses (`contract.reviewer-output`).
-          expect(result.stdout).toContain('summary');
-        },
-      );
+            throw new BadRequestError(
+              'the review round trip failed before a verdict was emitted',
+              {
+                slug: SLUG_UNDER_TEST,
+                outputHead: output.slice(0, 1500),
+                hint: 'read `outputHead` for the child cli failure. if it names an unknown brain, discovery regressed — check the `link:.` self-dep in package.json.',
+              },
+            );
+          }
+        });
 
-      /**
-       * .what = snaps the WHOLE stdout a caller reads, with only the per-run spans masked
-       *
-       * .why = this is the flagship contract of the behavior — `rhx review --brain
-       *   anthropic/claude/<new-slug>` — and it was the one contract left with no snapshot.
-       *   the three assertions above clamp three regexes. they are SILENT on the tree
-       *   glyphs, the section order, the labels, and the emoji — the parts a human actually
-       *   reads to judge whether the gate is usable.
-       *
-       * ⚠️ an earlier draft argued the output was too non-deterministic to snap and stopped
-       *   at the probes. that argument is refuted by the rule itself, which names this exact
-       *   case: mask the non-deterministic spans, then snap live. it also warns against a
-       *   snapshot taken only at an injected layer — so a fake-client capture would not
-       *   substitute for this one. the mask is the whole method; the carve-out was the
-       *   error.
-       *
-       * .note = it snaps the LIVE child's stdout, so it rides the same one call the
-       *   assertions above read (`rule.forbid.redundant-expensive-operations`) — no extra
-       *   model spend for the coverage.
-       */
-      then('the whole verdict reads as a caller would see it', () => {
-        expect(
-          asMaskedStdout({ stdout: result.stdout, dirOut: result.dirOut }),
-        ).toMatchSnapshot();
+        then('the verdict carries a numeric blocker count', () => {
+          // `contract.reviewer-output`: a numeric count for BOTH dimensions, or the guard
+          // must treat the review as a malfunction. a word-form ("no blockers") fails this
+          // on purpose — only a number satisfies the contract.
+          expect(result.stdout).toMatch(/(\d+\s+blockers?|blockers?:\s*\d+)/);
+        });
+
+        then('the verdict carries a numeric nitpick count', () => {
+          expect(result.stdout).toMatch(/(\d+\s+nitpicks?|nitpicks?:\s*\d+)/);
+        });
+
+        then(
+          'the slug resolved to this branch, not to the published package',
+          () => {
+            // `claude/sonnet/v5` does not exist in the published 0.4.3, so a run that
+            // resolved it AT ALL proves the `link:.` self-dep put THIS branch's registry in
+            // front of the CLI.
+            //
+            // ⚠️ a first draft asserted that via `expect(result.stdout).not.toContain(
+            //   'brain not found')` and called it "the sharpest assertion here". it was
+            //   DEAD TWICE OVER, and both reasons were settled by a real run of
+            //   `npx rhx review --brain anthropic/claude/bogus/v9` rather than by a read:
+            //
+            //   1. an unknown brain exits **1**, so `execFileSync` THROWS. control never
+            //      reaches this block on the failure path — the catch above owns it.
+            //   2. `execFileSync(...).toString()` returns **stdout only**, and rhachet
+            //      prints `BrainChoiceNotFoundError: brain not found: …` to **stderr**. so
+            //      the string could not appear in `result.stdout` even if it did run.
+            //
+            //   a negative assertion over a stream that cannot carry the string, on a path
+            //   that cannot execute, reports success exactly like a real check.
+            //
+            // .what holds instead = the resolution proof is STRUCTURAL, and it is stronger
+            //   than the string match was: `useThen` above yields a `result` only when the
+            //   child exited 0, and an unresolved slug cannot exit 0. so every assertion in
+            //   this `when` block sits downstream of a slug that already resolved. the
+            //   catch block carries the diagnostic for when it does not.
+            //
+            // .what this asserts = that the run rendered a VERDICT rather than a crash
+            //   dump. the counts above prove the numbers exist; `summary` proves they were
+            //   emitted as the reviewer output contract's tree, which is what the guard
+            //   parses (`contract.reviewer-output`).
+            expect(result.stdout).toContain('summary');
+          },
+        );
+
+        /**
+         * .what = snaps the WHOLE stdout a caller reads, with only the per-run spans masked
+         *
+         * .why = this is the flagship contract of the behavior — `rhx review --brain
+         *   anthropic/claude/<new-slug>` — and it was the one contract left with no snapshot.
+         *   the three assertions above clamp three regexes. they are SILENT on the tree
+         *   glyphs, the section order, the labels, and the emoji — the parts a human actually
+         *   reads to judge whether the gate is usable.
+         *
+         * ⚠️ an earlier draft argued the output was too non-deterministic to snap and stopped
+         *   at the probes. that argument is refuted by the rule itself, which names this exact
+         *   case: mask the non-deterministic spans, then snap live. it also warns against a
+         *   snapshot taken only at an injected layer — so a fake-client capture would not
+         *   substitute for this one. the mask is the whole method; the carve-out was the
+         *   error.
+         *
+         * .note = it snaps the LIVE child's stdout, so it rides the same one call the
+         *   assertions above read (`rule.forbid.redundant-expensive-operations`) — no extra
+         *   model spend for the coverage.
+         */
+        then('the whole verdict reads as a caller would see it', () => {
+          expect(
+            asMaskedStdout({ stdout: result.stdout, dirOut: result.dirOut }),
+          ).toMatchSnapshot();
+        });
       });
-    });
-  });
+    },
+  );
 
   given('[case2] a brain slug that no registry declares', () => {
     when('[t0] rhx review is invoked with it', () => {

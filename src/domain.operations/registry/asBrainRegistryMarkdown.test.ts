@@ -1,7 +1,8 @@
 import { given, then, when } from 'test-fns';
 
-import { ANTHROPIC_BRAIN_ATOM_SLUGS } from '../brains/BrainAtom.config';
-import { ANTHROPIC_BRAIN_REPL_SLUGS } from '../brains/BrainRepl.config';
+import { ANTHROPIC_BRAIN_ATOM_SLUGS } from '@src/domain.operations/brains/BrainAtom.config';
+import { ANTHROPIC_BRAIN_REPL_SLUGS } from '@src/domain.operations/brains/BrainRepl.config';
+
 import { asBrainRegistryMarkdown } from './asBrainRegistryMarkdown';
 
 describe('asBrainRegistryMarkdown', () => {

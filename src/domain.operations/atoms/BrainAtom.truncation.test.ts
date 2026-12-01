@@ -1,7 +1,8 @@
 import { getError, given, then, when } from 'test-fns';
 import { z } from 'zod';
 
-import { CONFIG_BY_ATOM_SLUG } from '../brains/BrainAtom.config';
+import { CONFIG_BY_ATOM_SLUG } from '@src/domain.operations/brains/BrainAtom.config';
+
 import { genBrainAtom } from './genBrainAtom';
 
 /**

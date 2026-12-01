@@ -1,6 +1,6 @@
 import { given, then, when } from 'test-fns';
 
-import { CONFIG_BY_ATOM_SLUG } from '../brains/BrainAtom.config';
+import { CONFIG_BY_ATOM_SLUG } from '@src/domain.operations/brains/BrainAtom.config';
 
 /**
  * .what = clamps the ONE promise the bare aliases make: each rides its tier's newest

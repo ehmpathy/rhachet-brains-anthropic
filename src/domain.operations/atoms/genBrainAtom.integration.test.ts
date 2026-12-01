@@ -6,19 +6,26 @@ import { genArtifactGitFile } from 'rhachet-artifact-git';
 import { getError, given, then, useThen, when } from 'test-fns';
 import { z } from 'zod';
 
-import { TEST_ASSETS_DIR } from '../../.test/assets/dir';
+import { TEST_ASSETS_DIR } from '@src/.test/assets/dir';
+import { describeBrainLive } from '@src/.test/infra/describeBrainLive';
+
 import { genBrainAtom } from './genBrainAtom';
 
 const BRIEFS_DIR = path.join(TEST_ASSETS_DIR, '/example.briefs');
 const outputSchema = z.object({ content: z.string() });
 
-if (!process.env.ANTHROPIC_API_KEY)
-  throw new BadRequestError(
-    'ANTHROPIC_API_KEY is required for integration tests',
-  );
-
-describe('genBrainAtom.integration', () => {
+// .why = every case calls the live messages api, so the suite runs only under BRAIN_LIVE=true
+describeBrainLive('genBrainAtom.integration', () => {
   jest.setTimeout(60000);
+
+  // fail-fast: a targeted live run with no credential is loud, never a silent skip
+  beforeAll(() => {
+    if (!process.env.ANTHROPIC_API_KEY)
+      throw new BadRequestError(
+        'ANTHROPIC_API_KEY is required for the live-brain tier',
+        { hint: 'run: rhx keyrack unlock --owner ehmpath --env test' },
+      );
+  });
 
   // use haiku for fast integration tests
   const brainAtomHaiku = genBrainAtom({ slug: 'claude/haiku' });

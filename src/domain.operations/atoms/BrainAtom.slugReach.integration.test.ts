@@ -2,10 +2,12 @@ import { BadRequestError, getError } from 'helpful-errors';
 import { given, then, when } from 'test-fns';
 import { z } from 'zod';
 
+import { describeBrainLive } from '@src/.test/infra/describeBrainLive';
 import {
   ANTHROPIC_BRAIN_ATOM_SLUGS,
   CONFIG_BY_ATOM_SLUG,
-} from '../brains/BrainAtom.config';
+} from '@src/domain.operations/brains/BrainAtom.config';
+
 import { genBrainAtom } from './genBrainAtom';
 
 /**
@@ -19,15 +21,10 @@ import { genBrainAtom } from './genBrainAtom';
  * .note = a slug marked `deprecated` is asserted to FAIL on the default client, not
  *   to succeed. that keeps the mark honest: if a vendor ever restores a rung, this
  *   goes red and tells us to drop the mark.
+ *
+ * .note = every case calls the live messages api, so the suite runs only under
+ *   BRAIN_LIVE=true (bulletin live-brain-tests-three-tiers)
  */
-if (!process.env.ANTHROPIC_API_KEY)
-  throw new BadRequestError(
-    'ANTHROPIC_API_KEY is required for integration tests',
-    {
-      hint: 'run: rhx keyrack unlock --owner ehmpath --env test',
-    },
-  );
-
 const outputSchema = z.object({ content: z.string() });
 
 /**
@@ -50,8 +47,17 @@ const slugsRetired = ANTHROPIC_BRAIN_ATOM_SLUGS.filter(
   (slug) => CONFIG_BY_ATOM_SLUG[slug].deprecated,
 );
 
-describe('BrainAtom.slugReach.integration', () => {
+describeBrainLive('BrainAtom.slugReach.integration', () => {
   jest.setTimeout(180000);
+
+  // fail-fast: a targeted live run with no credential is loud, never a silent skip
+  beforeAll(() => {
+    if (!process.env.ANTHROPIC_API_KEY)
+      throw new BadRequestError(
+        'ANTHROPIC_API_KEY is required for the live-brain tier',
+        { hint: 'run: rhx keyrack unlock --owner ehmpath --env test' },
+      );
+  });
 
   given('[case1] every registered slug that is not marked deprecated', () => {
     for (const slug of slugsLive) {

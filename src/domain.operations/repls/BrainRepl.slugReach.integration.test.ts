@@ -2,11 +2,13 @@ import { BadRequestError, getError } from 'helpful-errors';
 import { given, then, when } from 'test-fns';
 import { z } from 'zod';
 
+import { isBrainLive } from '@src/.test/infra/isBrainLive';
 import {
   ANTHROPIC_BRAIN_REPL_SLUGS,
   type AnthropicBrainReplSlug,
   CONFIG_BY_REPL_SLUG,
-} from '../brains/BrainRepl.config';
+} from '@src/domain.operations/brains/BrainRepl.config';
+
 import { genBrainRepl } from './genBrainRepl';
 
 /**
@@ -48,14 +50,11 @@ import { genBrainRepl } from './genBrainRepl';
  *   confident wrong cost. the swap case itself is clamped in
  *   `asUsageFromModelUsage.test.ts`, where it can be summoned on demand — a live
  *   call cannot be made to swap.
+ *
+ * .note = each live `when` runs only under BRAIN_LIVE=true (bulletin
+ *   live-brain-tests-three-tiers). the non-vacuous loop checks and `[case3]` are config
+ *   reads, so they run on every pass.
  */
-if (!process.env.ANTHROPIC_API_KEY)
-  throw new BadRequestError(
-    'ANTHROPIC_API_KEY is required for integration tests',
-    {
-      hint: 'run: rhx keyrack unlock --owner ehmpath --env test',
-    },
-  );
 
 const outputSchema = z.object({ content: z.string() });
 
@@ -121,6 +120,15 @@ const MODEL_EXPECTED_BY_SLUG = {
 describe('BrainRepl.slugReach.integration', () => {
   jest.setTimeout(300000);
 
+  // fail-fast: a targeted live run with no credential is loud, never a silent skip
+  beforeAll(() => {
+    if (isBrainLive() && !process.env.ANTHROPIC_API_KEY)
+      throw new BadRequestError(
+        'ANTHROPIC_API_KEY is required for the live-brain tier',
+        { hint: 'run: rhx keyrack unlock --owner ehmpath --env test' },
+      );
+  });
+
   given('[case1] every distinct model id that is not marked deprecated', () => {
     // .why = a filter that matched none would make the loop below vacuously true and
     //   report success for no work done — the shape this whole suite exists to reject.
@@ -129,7 +137,7 @@ describe('BrainRepl.slugReach.integration', () => {
     });
 
     for (const slug of slugsLive) {
-      when(`[t0] ask is called via "${slug}"`, () => {
+      when.runIf(isBrainLive())(`[t0] ask is called via "${slug}"`, () => {
         then('the model answers, so the agent-sdk serves this id', async () => {
           const result = await askSmallest(slug);
           expect(result.output.content).toBeDefined();
@@ -166,7 +174,7 @@ describe('BrainRepl.slugReach.integration', () => {
     });
 
     for (const slug of slugsRetired) {
-      when(`[t0] ask is called via "${slug}"`, () => {
+      when.runIf(isBrainLive())(`[t0] ask is called via "${slug}"`, () => {
         then('it fails, which is what the mark claims', async () => {
           const error = await getError(askSmallest(slug));
           expect(error).toBeInstanceOf(Error);

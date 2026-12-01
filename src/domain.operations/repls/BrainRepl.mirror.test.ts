@@ -3,15 +3,15 @@ import { given, then, when } from 'test-fns';
 import {
   PREFIX_SLUG_ATOM,
   PREFIX_SLUG_REPL,
-} from '../brains/asBrainSlugPrefixes';
+} from '@src/domain.operations/brains/asBrainSlugPrefixes';
 import {
   ANTHROPIC_BRAIN_ATOM_SLUGS,
   CONFIG_BY_ATOM_SLUG,
-} from '../brains/BrainAtom.config';
+} from '@src/domain.operations/brains/BrainAtom.config';
 import {
   ANTHROPIC_BRAIN_REPL_SLUGS,
   CONFIG_BY_REPL_SLUG,
-} from '../brains/BrainRepl.config';
+} from '@src/domain.operations/brains/BrainRepl.config';
 
 /**
  * .what = clamps the atom↔repl mirror, which `BrainRepl.config` states in prose and

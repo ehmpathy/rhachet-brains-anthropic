@@ -1,10 +1,15 @@
-import type { Query } from '@anthropic-ai/claude-agent-sdk';
 import { BadRequestError, UnexpectedCodePathError } from 'helpful-errors';
 
 import {
   asUsageFromModelUsage,
   type ModelUsageBySdk,
 } from './asUsageFromModelUsage';
+
+// .why = resolution-mode import: the sdk is esm-only and this package is commonjs
+//   under module=node16; a type-only reference emits no require()
+type Query = import('@anthropic-ai/claude-agent-sdk', { with: {
+  'resolution-mode': 'import',
+}}).Query;
 
 /**
  * .what = result extracted from claude-agent-sdk query

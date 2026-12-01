@@ -57,92 +57,104 @@ exports[`reviewRoundTrip.acceptance given: [case1] a rules file and a target fil
 exports[`reviewRoundTrip.acceptance given: [case2] a brain slug that no registry declares when: [t0] rhx review is invoked with it then: the failure reads as a caller would see it 1`] = `
 "
 🪨 run solid skill repo=bhrain/role=reviewer/skill=review
-   └─ 💥 failed with an error
+   └─ ✋ blocked by constraints
 
-<throw site>
+<verdict>
 
-BrainChoiceNotFoundError: BrainChoiceNotFoundError: brain not found: anthropic/claude/bogus/v9
+✋ ConstraintError: brain 'anthropic/claude/bogus/v9' is not registered
+   ├─ known
+   │  ├─ anthropic/claude/haiku
+   │  ├─ anthropic/claude/haiku/v3.5
+   │  ├─ anthropic/claude/haiku/v4.5
+   │  ├─ anthropic/claude/sonnet
+   │  ├─ anthropic/claude/sonnet/v4
+   │  ├─ anthropic/claude/sonnet/v4.5
+   │  ├─ anthropic/claude/sonnet/v4.6
+   │  ├─ anthropic/claude/sonnet/v5
+   │  ├─ anthropic/claude/opus
+   │  ├─ anthropic/claude/opus/v4
+   │  ├─ anthropic/claude/opus/v4.5
+   │  ├─ anthropic/claude/opus/v4.6
+   │  ├─ anthropic/claude/opus/v4.7
+   │  ├─ anthropic/claude/opus/v4.8
+   │  ├─ anthropic/claude/opus/v5
+   │  ├─ anthropic/claude/fable
+   │  ├─ anthropic/claude/fable/v5
+   │  ├─ fireworks/deepseek/pro/v4
+   │  ├─ fireworks/deepseek/flash/v4.1
+   │  ├─ fireworks/deepseek/flash/v4
+   │  ├─ fireworks/kimi/pro/k3
+   │  ├─ fireworks/kimi/code/k2.7
+   │  ├─ fireworks/kimi/pro/k2.6
+   │  ├─ fireworks/glm/pro/5.3
+   │  ├─ fireworks/glm/flash/5.3
+   │  ├─ fireworks/glm/pro/5.2
+   │  ├─ fireworks/minimax/flash/m3
+   │  ├─ fireworks/gpt-oss/flash/120b
+   │  ├─ fireworks/nemotron/flash/3.5
+   │  ├─ fireworks/deepseek/pro/latest
+   │  ├─ fireworks/deepseek/flash/latest
+   │  ├─ fireworks/kimi/pro/latest
+   │  ├─ fireworks/glm/pro/latest
+   │  ├─ fireworks/glm/flash/latest
+   │  ├─ fireworks/minimax/flash/latest
+   │  ├─ fireworks/gpt-oss/flash/latest
+   │  ├─ fireworks/nemotron/flash/latest
+   │  ├─ fireworks/deepseek/pro
+   │  ├─ fireworks/deepseek/flash
+   │  ├─ fireworks/kimi/pro
+   │  ├─ fireworks/glm/pro
+   │  ├─ fireworks/glm/flash
+   │  ├─ fireworks/minimax/flash
+   │  ├─ fireworks/gpt-oss/flash
+   │  ├─ fireworks/nemotron/flash
+   │  ├─ fireworks/deepseek/v4-pro
+   │  ├─ fireworks/deepseek/v4.1-flash
+   │  ├─ fireworks/deepseek/v4-flash
+   │  ├─ fireworks/kimi/k3
+   │  ├─ fireworks/kimi/k2.7-code
+   │  ├─ fireworks/kimi/k2.6
+   │  ├─ fireworks/glm/5.3
+   │  ├─ fireworks/glm/5.3-flash
+   │  ├─ fireworks/glm/5.2
+   │  ├─ fireworks/minimax/m3
+   │  ├─ fireworks/gpt-oss/120b
+   │  ├─ fireworks/nemotron/3.5-lightning
+   │  ├─ openrouter/deepseek/pro
+   │  ├─ openrouter/deepseek/flash
+   │  ├─ openrouter/moonshotai/pro
+   │  ├─ openrouter/z-ai/pro
+   │  ├─ openrouter/z-ai/flash
+   │  ├─ openrouter/deepseek/flash/floor&speed=min50tps&privacy=full
+   │  ├─ xai/grok/code-fast-1
+   │  ├─ xai/grok/3
+   │  ├─ xai/grok/3-mini
+   │  ├─ xai/grok/4
+   │  ├─ xai/grok/4-fast-wout-reason
+   │  ├─ xai/grok/4-fast-with-reason
+   │  ├─ xai/grok/4.1-fast-wout-reason
+   │  ├─ xai/grok/4.1-fast-with-reason
+   │  ├─ anthropic/claude/code
+   │  ├─ anthropic/claude/code/haiku
+   │  ├─ anthropic/claude/code/haiku/v3.5
+   │  ├─ anthropic/claude/code/haiku/v4.5
+   │  ├─ anthropic/claude/code/sonnet
+   │  ├─ anthropic/claude/code/sonnet/v4
+   │  ├─ anthropic/claude/code/sonnet/v4.5
+   │  ├─ anthropic/claude/code/sonnet/v4.6
+   │  ├─ anthropic/claude/code/sonnet/v5
+   │  ├─ anthropic/claude/code/opus
+   │  ├─ anthropic/claude/code/opus/v4
+   │  ├─ anthropic/claude/code/opus/v4.5
+   │  ├─ anthropic/claude/code/opus/v4.6
+   │  ├─ anthropic/claude/code/opus/v4.7
+   │  ├─ anthropic/claude/code/opus/v4.8
+   │  ├─ anthropic/claude/code/opus/v5
+   │  ├─ anthropic/claude/code/fable
+   │  └─ anthropic/claude/code/fable/v5
+   └─ fix: a brain registers only when its provider's package is installed and its key is unlocked; unlock the key via \`rhx keyrack unlock --owner ehmpath --env prep\`, or pass \`--brain\` with a provider whose key you hold
 
-🔭 available brains
-   ├── ○ anthropic/claude/opus/v4
-   ├── ○ anthropic/claude/opus/v5
-   ├── ○ anthropic/claude/opus
-   ├── ○ anthropic/claude/opus/v4.5
-   ├── ○ anthropic/claude/opus/v4.6
-   ├── ○ anthropic/claude/opus/v4.7
-   ├── ○ anthropic/claude/opus/v4.8
-   ├── ○ anthropic/claude/sonnet/v4
-   ├── ○ anthropic/claude/sonnet/v5
-   ├── ○ anthropic/claude/fable/v5
-   ├── ○ anthropic/claude/sonnet
-   ├── ↻ anthropic/claude/code
-   ├── ↻ anthropic/claude/code/opus/v4
-   ├── ↻ anthropic/claude/code/opus/v5
-   ├── ○ anthropic/claude/haiku
-   ├── ○ anthropic/claude/haiku/v3.5
-   ├── ○ anthropic/claude/haiku/v4.5
-   ├── ○ anthropic/claude/sonnet/v4.5
-   ├── ○ anthropic/claude/sonnet/v4.6
-   ├── ○ anthropic/claude/fable
-   ├── ↻ anthropic/claude/code/opus
-   └── (and 24 more)
-
-{
-  "choice": "anthropic/claude/bogus/v9",
-  "available": {
-    "atoms": [
-      "anthropic/claude/haiku",
-      "anthropic/claude/haiku/v3.5",
-      "anthropic/claude/haiku/v4.5",
-      "anthropic/claude/sonnet",
-      "anthropic/claude/sonnet/v4",
-      "anthropic/claude/sonnet/v4.5",
-      "anthropic/claude/sonnet/v4.6",
-      "anthropic/claude/sonnet/v5",
-      "anthropic/claude/opus",
-      "anthropic/claude/opus/v4",
-      "anthropic/claude/opus/v4.5",
-      "anthropic/claude/opus/v4.6",
-      "anthropic/claude/opus/v4.7",
-      "anthropic/claude/opus/v4.8",
-      "anthropic/claude/opus/v5",
-      "anthropic/claude/fable",
-      "anthropic/claude/fable/v5",
-      "fireworks/deepseek/v4-pro",
-      "fireworks/deepseek/v4-flash",
-      "fireworks/kimi/k2.7-code",
-      "fireworks/kimi/k2.6",
-      "fireworks/qwen/3.7-plus",
-      "fireworks/glm/5.2",
-      "fireworks/minimax/m3",
-      "fireworks/minimax/2.7",
-      "fireworks/gpt-oss/120b",
-      "fireworks/gpt-oss/20b"
-    ],
-    "repls": [
-      "anthropic/claude/code",
-      "anthropic/claude/code/haiku",
-      "anthropic/claude/code/haiku/v3.5",
-      "anthropic/claude/code/haiku/v4.5",
-      "anthropic/claude/code/sonnet",
-      "anthropic/claude/code/sonnet/v4",
-      "anthropic/claude/code/sonnet/v4.5",
-      "anthropic/claude/code/sonnet/v4.6",
-      "anthropic/claude/code/sonnet/v5",
-      "anthropic/claude/code/opus",
-      "anthropic/claude/code/opus/v4",
-      "anthropic/claude/code/opus/v4.5",
-      "anthropic/claude/code/opus/v4.6",
-      "anthropic/claude/code/opus/v4.7",
-      "anthropic/claude/code/opus/v4.8",
-      "anthropic/claude/code/opus/v5",
-      "anthropic/claude/code/fable",
-      "anthropic/claude/code/fable/v5"
-    ]
-  }
-}
-<stack>
-
-Node.js <version>
+✨ did you know?
+   └─ run with --help for the --brain choices
 "
 `;

@@ -4,7 +4,8 @@ import { z } from 'zod';
 import {
   ANTHROPIC_BRAIN_ATOM_SLUGS,
   CONFIG_BY_ATOM_SLUG,
-} from '../brains/BrainAtom.config';
+} from '@src/domain.operations/brains/BrainAtom.config';
+
 import { genBrainAtom } from './genBrainAtom';
 
 /**

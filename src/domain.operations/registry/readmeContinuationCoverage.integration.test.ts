@@ -1,8 +1,9 @@
 import { given, then, when } from 'test-fns';
 
+import { asAtomSlugParts } from '@src/domain.operations/brains/asAtomSlugParts';
+import { ANTHROPIC_BRAIN_ATOM_SLUGS } from '@src/domain.operations/brains/BrainAtom.config';
+
 import { readFileSync } from 'node:fs';
-import { asAtomSlugParts } from '../brains/asAtomSlugParts';
-import { ANTHROPIC_BRAIN_ATOM_SLUGS } from '../brains/BrainAtom.config';
 import { getOnePathReadme } from './asReadmeWithBrainRegistry';
 
 /**

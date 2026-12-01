@@ -2,8 +2,9 @@ import { getError } from 'helpful-errors';
 import { given, then, useThen, when } from 'test-fns';
 import { z } from 'zod';
 
-import { genBrainAtom } from '../atoms/genBrainAtom';
-import { genBrainRepl } from '../repls/genBrainRepl';
+import { genBrainAtom } from '@src/domain.operations/atoms/genBrainAtom';
+import { genBrainRepl } from '@src/domain.operations/repls/genBrainRepl';
+
 import { HINT_CREDENTIAL_ABSENT } from './HINT_CREDENTIAL_ABSENT';
 
 /**

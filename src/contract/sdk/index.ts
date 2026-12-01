@@ -1,9 +1,9 @@
 import type { BrainAtom, BrainRepl } from 'rhachet';
 
-import { genBrainAtom } from '../../domain.operations/atoms/genBrainAtom';
-import { ANTHROPIC_BRAIN_ATOM_SLUGS } from '../../domain.operations/brains/BrainAtom.config';
-import { ANTHROPIC_BRAIN_REPL_SLUGS } from '../../domain.operations/brains/BrainRepl.config';
-import { genBrainRepl } from '../../domain.operations/repls/genBrainRepl';
+import { genBrainAtom } from '@src/domain.operations/atoms/genBrainAtom';
+import { ANTHROPIC_BRAIN_ATOM_SLUGS } from '@src/domain.operations/brains/BrainAtom.config';
+import { ANTHROPIC_BRAIN_REPL_SLUGS } from '@src/domain.operations/brains/BrainRepl.config';
+import { genBrainRepl } from '@src/domain.operations/repls/genBrainRepl';
 
 /**
  * .what = returns all brain atoms provided by anthropic
@@ -31,8 +31,8 @@ export const getBrainReplsByAnthropic = (): BrainRepl[] => {
 };
 
 // re-export factories for direct access
-export { genBrainAtom } from '../../domain.operations/atoms/genBrainAtom';
-export { genBrainHooksAdapterForClaudeCode } from '../../domain.operations/hooks/genBrainHooksAdapterForClaudeCode';
+export { genBrainAtom } from '@src/domain.operations/atoms/genBrainAtom';
+export { genBrainHooksAdapterForClaudeCode } from '@src/domain.operations/hooks/genBrainHooksAdapterForClaudeCode';
 // brain hooks adapter for claude code
-export { getBrainHooks } from '../../domain.operations/hooks/getBrainHooks';
-export { genBrainRepl } from '../../domain.operations/repls/genBrainRepl';
+export { getBrainHooks } from '@src/domain.operations/hooks/getBrainHooks';
+export { genBrainRepl } from '@src/domain.operations/repls/genBrainRepl';

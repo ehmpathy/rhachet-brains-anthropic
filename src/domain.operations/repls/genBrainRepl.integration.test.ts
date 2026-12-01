@@ -5,22 +5,29 @@ import { genArtifactGitFile } from 'rhachet-artifact-git';
 import { getError, given, then, useThen, when } from 'test-fns';
 import { z } from 'zod';
 
-import { TEST_ASSETS_DIR } from '../../.test/assets/dir';
+import { TEST_ASSETS_DIR } from '@src/.test/assets/dir';
+import { describeBrainLive } from '@src/.test/infra/describeBrainLive';
+
 import { genBrainRepl } from './genBrainRepl';
 
 const BRIEFS_DIR = path.join(TEST_ASSETS_DIR, '/example.briefs');
 
 const outputSchema = z.object({ content: z.string() });
 
-if (!process.env.ANTHROPIC_API_KEY)
-  throw new BadRequestError(
-    'ANTHROPIC_API_KEY is required for integration tests',
-  );
-
-describe('genBrainRepl.integration', () => {
+// .why = every case drives a live agent-sdk session, so the suite runs only under BRAIN_LIVE=true
+describeBrainLive('genBrainRepl.integration', () => {
   // act mode runs a full agentic read+write session, which regularly exceeds 60s;
   // give it headroom so the ask/act coverage is not cut off by a too-tight timeout
   jest.setTimeout(120000);
+
+  // fail-fast: a targeted live run with no credential is loud, never a silent skip
+  beforeAll(() => {
+    if (!process.env.ANTHROPIC_API_KEY)
+      throw new BadRequestError(
+        'ANTHROPIC_API_KEY is required for the live-brain tier',
+        { hint: 'run: rhx keyrack unlock --owner ehmpath --env test' },
+      );
+  });
 
   // use haiku for fast integration tests
   const brainRepl = genBrainRepl({ slug: 'claude/code/haiku' });

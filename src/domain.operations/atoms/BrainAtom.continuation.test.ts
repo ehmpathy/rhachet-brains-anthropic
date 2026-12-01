@@ -3,8 +3,9 @@ import type { BrainEpisode } from 'rhachet';
 import { given, then, useThen, when } from 'test-fns';
 import { z } from 'zod';
 
-import { asAtomSlugParts } from '../brains/asAtomSlugParts';
-import { ANTHROPIC_BRAIN_ATOM_SLUGS } from '../brains/BrainAtom.config';
+import { asAtomSlugParts } from '@src/domain.operations/brains/asAtomSlugParts';
+import { ANTHROPIC_BRAIN_ATOM_SLUGS } from '@src/domain.operations/brains/BrainAtom.config';
+
 import { genBrainAtom } from './genBrainAtom';
 
 /**

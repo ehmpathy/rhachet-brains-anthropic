@@ -1,10 +1,10 @@
 import { given, then, when } from 'test-fns';
 
-import { asAtomSlugParts } from '../brains/asAtomSlugParts';
+import { asAtomSlugParts } from '@src/domain.operations/brains/asAtomSlugParts';
 import {
   ANTHROPIC_BRAIN_ATOM_SLUGS,
   CONFIG_BY_ATOM_SLUG,
-} from '../brains/BrainAtom.config';
+} from '@src/domain.operations/brains/BrainAtom.config';
 
 /**
  * .what = clamps the two `thought` facts that no other test and no rendered output
